@@ -1,0 +1,14 @@
+school-mcq-agents/                  <-- Main Project Folder
+├── pdfs/                           <-- Subfolder 1: Stores all school PDFs
+│   └── class_10/                   <-- Subfolder 1A: Class folder (use class_9, class_10, etc.)
+│       └── maths/                  <-- Subfolder 1B: Subject folder (lowercase)
+│           └── real_numbers.pdf    <-- Put your NCERT PDF here (lowercase with underscores)
+├── agents/                         <-- Subfolder 2: Stores the 3 specialized sub-agents
+│   ├── __init__.py                 <-- Empty file (tells Python this is a module)
+│   ├── question_agent.py           <-- Agent 2: Generates MCQs from PDF
+│   ├── grader_agent.py             <-- Agent 3: Checks student answers
+│   └── analyst_agent.py            <-- Agent 4: Creates final performance report
+├── main.py                         <-- Agent 1: Main Orchestrator + FastAPI + WhatsApp
+├── requirements.txt                <-- List of Python libraries for Vercel
+├── vercel.json                     <-- Configuration file for Vercel
+└── .gitignore                      <-- Tells Git which temporary files to ignore
