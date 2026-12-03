@@ -8,6 +8,8 @@ from pydantic import BaseModel
 from agents.question_agent import run_question_agent
 from agents.grader_agent import run_grader_agent
 from agents.analyst_agent import run_analyst_agent
+from fastapi.responses import Response, HTMLResponse
+
 
 # Upstash Redis for Vercel persistence (falls back to RAM locally)
 try:
@@ -76,7 +78,15 @@ def format_q(num: int, q: dict) -> str:
     return f"*Q{num} ({q['type']})*\n{q['question']}\n\n{opts}\n\n_(Reply with option letter(s) like A or A, C — or type Exit)_"
 
 
-@app.get("/")
+@app.get("/", response_class=HTMLResponse)
+def chat_ui():
+    html_path = os.path.join(BASE_DIR, "index.html")
+    if os.path.exists(html_path):
+        with open(html_path, "r", encoding="utf-8") as f:
+            return f.read()
+    return "<h3>index.html not found</h3>"
+    
+@app.get("/status")
 def status():
     return {
         "system": "Multi-Agent MCQ Bot (4 Agents Active)",
