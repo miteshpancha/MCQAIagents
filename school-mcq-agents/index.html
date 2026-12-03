@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>School MCQ Practice Bot</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #e5ddd5; display: flex; justify-content: center; align-items: center; height: 100vh; }
+    .chat-container { width: 100%; max-width: 480px; height: 95vh; background: #efeae2; display: flex; flex-direction: column; border-radius: 12px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,0.15); }
+    .header { background: #075e54; color: white; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; }
+    .header h2 { font-size: 16px; font-weight: 600; }
+    .header span { font-size: 12px; opacity: 0.85; }
+    .reset-btn { background: rgba(255,255,255,0.2); border: none; color: white; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; }
+    .reset-btn:hover { background: rgba(255,255,255,0.3); }
+    .messages { flex: 1; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .msg { max-width: 82%; padding: 10px 14px; border-radius: 10px; font-size: 14.5px; line-height: 1.45; white-space: pre-wrap; word-wrap: break-word; box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
+    .bot { background: #ffffff; align-self: flex-start; border-top-left-radius: 0; color: #111b21; }
+    .user { background: #d9fdd3; align-self: flex-end; border-top-right-radius: 0; color: #111b21; }
+    .typing { font-style: italic; color: #667781; font-size: 13px; align-self: flex-start; padding: 4px 10px; }
+    .input-area { background: #f0f2f5; padding: 10px; display: flex; gap: 8px; border-top: 1px solid #ddd; }
+    input { flex: 1; padding: 11px 14px; border: none; border-radius: 20px; outline: none; font-size: 14.5px; }
+    button.send-btn { background: #00a884; color: white; border: none; padding: 0 18px; border-radius: 20px; font-weight: 600; cursor: pointer; }
+    button.send-btn:disabled { background: #95d5c8; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+  <div class="chat-container">
+    <div class="header">
+      <div>
+        <h2>📚 School MCQ Practice Bot</h2>
+        <span>4-Agent AI Tutor • Online</span>
+      </div>
+      <button class="reset-btn" onclick="restartChat()">Restart</button>
+    </div>
+    <div class="messages" id="messages"></div>
+    <form class="input-area" onsubmit="sendMessage(event)">
+      <input type="text" id="userInput" placeholder="Type your answer..." autocomplete="off" required />
+      <button type="submit" class="send-btn" id="sendBtn">Send</button>
+    </form>
+  </div>
+
+  <script>
+    const userId = "web_" + Math.random().toString(36).substring(2, 10);
+    const messagesDiv = document.getElementById("messages");
+    const inputEl = document.getElementById("userInput");
+    const sendBtn = document.getElementById("sendBtn");
+
+    function formatBold(text) {
+      return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+                 .replace(/\*(.*?)\*/g, "<strong>$1</strong>");
+    }
+
+    function addBubble(text, sender) {
+      const div = document.createElement("div");
+      div.className = `msg ${sender}`;
+      div.innerHTML = formatBold(text);
+      messagesDiv.appendChild(div);
+      messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+
+    async function callBot(message) {
+      sendBtn.disabled = true;
+      const typing = document.createElement("div");
+      typing.className = "typing";
+      typing.innerText = "Agent is thinking...";
+      messagesDiv.appendChild(typing);
+      messagesDiv.scrollTop = messagesDiv.scrollHeight;
+
+      try {
+        const res = await fetch("/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ user_id: userId, message })
+        });
+        const data = await res.json();
+        typing.remove();
+        addBubble(data.reply, "bot");
+      } catch (err) {
+        typing.remove();
+        addBubble("⚠️ Connection error. Please try again.", "bot");
+      } finally {
+        sendBtn.disabled = false;
+        inputEl.focus();
+      }
+    }
+
+    function sendMessage(e) {
+      e.preventDefault();
+      const text = inputEl.value.trim();
+      if (!text) return;
+      addBubble(text, "user");
+      inputEl.value = "";
+      callBot(text);
+    }
+
+    function restartChat() {
+      messagesDiv.innerHTML = "";
+      callBot("hi");
+    }
+
+    window.onload = () => callBot("hi");
+  </script>
+</body>
+</html>
