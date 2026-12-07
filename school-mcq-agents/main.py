@@ -1,206 +1,206 @@
 import os
+import sys
 import json
-from typing import Dict, Any, Optional, List
+from typing import Dict, Any, Optional
 from fastapi import FastAPI, Form
-from fastapi.responses import Response
+from fastapi.responses import Response, HTMLResponse
 from pydantic import BaseModel
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+if BASE_DIR not in sys.path:
+    sys.path.insert(0, BASE_DIR)
+
+# Import New Knowledge Hunt Agents
+from agents.onboarding_agent import run_onboarding_agent
+from agents.news_agent import run_news_agent
+from agents.tuition_agent import run_tuition_agent
+
+# Existing MCQ & Analyst Agents (Ready to plug into Menu Option 2 later)
 from agents.question_agent import run_question_agent
 from agents.grader_agent import run_grader_agent
 from agents.analyst_agent import run_analyst_agent
-from fastapi.responses import Response, HTMLResponse
 
-
-# Upstash Redis for Vercel persistence (falls back to RAM locally)
+# Upstash Redis Setup
+REDIS_AVAILABLE = False
+redis = None
 try:
     from upstash_redis import Redis
-    REDIS_AVAILABLE = bool(os.environ.get("UPSTASH_REDIS_REST_URL") and os.environ.get("UPSTASH_REDIS_REST_TOKEN"))
-    redis = Redis.from_env() if REDIS_AVAILABLE else None
+    if os.environ.get("UPSTASH_REDIS_REST_URL") and os.environ.get("UPSTASH_REDIS_REST_TOKEN"):
+        redis = Redis.from_env()
+        REDIS_AVAILABLE = True
 except Exception:
     REDIS_AVAILABLE = False
-    redis = None
 
-app = FastAPI(title="Multi-Agent School MCQ Bot")
+app = FastAPI(title="Knowledge Hunt Multi-Agent Bot")
+WHATSAPP_GROUP_LINK = os.environ.get("WHATSAPP_GROUP_LINK", "https://whatsapp.com")
+
+LOCAL_USERS: Dict[str, Dict[str, Any]] = {}
 LOCAL_SESSIONS: Dict[str, Dict[str, Any]] = {}
-
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-PDF_ROOT = os.path.join(BASE_DIR, "pdfs")
-
 
 class UserMessage(BaseModel):
     user_id: str
     message: str
 
-
-def get_session(uid: str) -> Optional[Dict[str, Any]]:
+# --- REDIS / MEMORY HELPERS ---
+def get_user(uid: str) -> Optional[Dict[str, Any]]:
     if REDIS_AVAILABLE and redis:
-        data = redis.get(f"mas_mcq:{uid}")
+        data = redis.get(f"kh_user:{uid}")
         return json.loads(data) if data else None
-    return LOCAL_SESSIONS.get(uid)
+    return LOCAL_USERS.get(uid)
 
-
-def save_session(uid: str, data: Dict[str, Any]):
+def save_user(uid: str, profile: Dict[str, Any]):
     if REDIS_AVAILABLE and redis:
-        redis.set(f"mas_mcq:{uid}", json.dumps(data), ex=7200)
+        redis.set(f"kh_user:{uid}", json.dumps(profile))
     else:
-        LOCAL_SESSIONS[uid] = data
+        LOCAL_USERS[uid] = profile
 
-
-def delete_session(uid: str):
+def delete_user(uid: str):
     if REDIS_AVAILABLE and redis:
-        redis.delete(f"mas_mcq:{uid}")
+        redis.delete(f"kh_user:{uid}")
+        redis.delete(f"kh_session:{uid}")
     else:
+        LOCAL_USERS.pop(uid, None)
         LOCAL_SESSIONS.pop(uid, None)
 
+def get_session(uid: str) -> Dict[str, Any]:
+    if REDIS_AVAILABLE and redis:
+        data = redis.get(f"kh_session:{uid}")
+        return json.loads(data) if data else {}
+    return LOCAL_SESSIONS.get(uid, {})
 
-def list_options(subpath: str = "") -> List[str]:
-    target = os.path.join(PDF_ROOT, subpath) if subpath else PDF_ROOT
-    if not os.path.exists(target):
-        return []
-    return [
-        entry.replace(".pdf", "").replace("class_", "").replace("_", " ").title()
-        for entry in sorted(os.listdir(target)) if not entry.startswith(".")
-    ]
+def save_session(uid: str, session: Dict[str, Any]):
+    if REDIS_AVAILABLE and redis:
+        redis.set(f"kh_session:{uid}", json.dumps(session), ex=7200)
+    else:
+        LOCAL_SESSIONS[uid] = session
 
+# --- EXPANDABLE MENU REGISTRY (Add more menu options here anytime!) ---
+MENU_ITEMS = {
+    "1": "📰 Daily News Digest",
+    "2": "🧠 General Knowledge MCQ & Self-Analysis",
+    "3": "🎓 Tuition Enrollment",
+    "4": "🚪 Unsubscribe / Leave Group"
+}
 
-def get_pdf_path(c: str, s: str, ch: str) -> Optional[str]:
-    path = os.path.join(
-        PDF_ROOT,
-        f"class_{c.lower().replace('class', '').strip()}",
-        s.lower().strip().replace(" ", "_"),
-        f"{ch.lower().strip().replace(' ', '_')}.pdf"
+def render_main_menu(name: str = "") -> str:
+    greeting = f"Welcome back, *{name}*! 👋\n\n" if name else ""
+    menu_lines = "\n".join([f"*{k})* {v}" for k, v in MENU_ITEMS.items()])
+    return (
+        f"{greeting}🔍 *KNOWLEDGE HUNT — MAIN MENU*\n"
+        f"Reply with a number to select an option:\n\n"
+        f"{menu_lines}"
     )
-    return path if os.path.exists(path) else None
 
-
-def format_q(num: int, q: dict) -> str:
-    opts = "\n".join([f"*{k})* {v}" for k, v in q["options"].items()])
-    return f"*Q{num} ({q['type']})*\n{q['question']}\n\n{opts}\n\n_(Reply with option letter(s) like A or A, C — or type Exit)_"
-
-
+# --- WEB & API ROUTES ---
 @app.get("/", response_class=HTMLResponse)
 def chat_ui():
     html_path = os.path.join(BASE_DIR, "index.html")
     if os.path.exists(html_path):
         with open(html_path, "r", encoding="utf-8") as f:
             return f.read()
-    return "<h3>index.html not found</h3>"
-    
+    return "<h3>Knowledge Hunt is Live!</h3>"
+
 @app.get("/status")
 def status():
     return {
-        "system": "Multi-Agent MCQ Bot (4 Agents Active)",
+        "system": "Knowledge Hunt Multi-Agent Orchestrator",
         "redis_connected": REDIS_AVAILABLE,
-        "available_classes": list_options()
+        "menu_options": MENU_ITEMS
     }
 
-
 @app.post("/chat")
-def orchestrator_agent(payload: UserMessage):
-    """Agent 1: Hierarchical Orchestrator managing state and sub-agents."""
-    uid = payload.user_id
-    msg = payload.message.strip()
-    session = get_session(uid)
+def master_orchestrator(payload: UserMessage):
+    try:
+        uid = payload.user_id
+        msg = payload.message.strip()
+        user = get_user(uid)
+        session = get_session(uid)
 
-    if not session or msg.lower() in ["start", "hi", "hello", "restart"]:
-        classes = list_options()
-        new_session = {
-            "state": "ASK_CLASS",
-            "class": None, "subject": None, "chapter": None,
-            "limit": None, "current_q": None,
-            "asked_questions": [],
-            "score": {"total": 0, "correct": 0},
-            "history": []
-        }
-        save_session(uid, new_session)
-        return {"reply": f"Welcome to School MCQ Practice Bot! 📚\nWhich *Class* are you in? (Available: {', '.join(classes)})"}
+        # 1. DELEGATE TO ONBOARDING AGENT (If user is not registered yet)
+        if not user or not user.get("registered"):
+            reply, updated_session, new_profile = run_onboarding_agent(session, msg, WHATSAPP_GROUP_LINK)
+            save_session(uid, updated_session)
+            if new_profile:
+                new_profile["user_id"] = uid
+                save_user(uid, new_profile)
+                return {"reply": f"{reply}\n---\n{render_main_menu(new_profile['name'])}"}
+            return {"reply": reply}
 
-    state = session["state"]
+        # 2. GLOBAL RETURN TO MENU
+        if msg.lower() in ["menu", "hi", "hello", "home"]:
+            session["active_agent"] = None
+            session["tuition_step"] = None
+            session["confirm_exit"] = False
+            save_session(uid, session)
+            return {"reply": render_main_menu(user.get("name", ""))}
 
-    if state == "ASK_CLASS":
-        c_clean = msg.lower().replace("class", "").strip()
-        subjects = list_options(f"class_{c_clean}")
-        if not subjects:
-            return {"reply": f"❌ Class '{msg}' not found. Available: {', '.join(list_options())}"}
-        session["class"] = c_clean
-        session["state"] = "ASK_SUBJECT"
-        save_session(uid, session)
-        return {"reply": f"Class {c_clean} selected. Which *Subject*?\nAvailable: {', '.join(subjects)}"}
+        # 3. HANDLE UNSUBSCRIBE / EXIT GROUP CONFIRMATION
+        if session.get("confirm_exit"):
+            if msg.lower() in ["yes", "confirm", "1"]:
+                delete_user(uid)
+                return {
+                    "reply": (
+                        "👋 You have been *unsubscribed* from Knowledge Hunt and your profile data has been deleted.\n\n"
+                        "To leave the WhatsApp group on your phone, open the group → tap Group Name → *Exit Group*.\n"
+                        "Type *Hi* anytime if you wish to rejoin!"
+                    )
+                }
+            else:
+                session["confirm_exit"] = False
+                save_session(uid, session)
+                return {"reply": f"Unsubscribe cancelled.\n\n{render_main_menu(user.get('name', ''))}"}
 
-    elif state == "ASK_SUBJECT":
-        s_clean = msg.lower().strip().replace(" ", "_")
-        chapters = list_options(os.path.join(f"class_{session['class']}", s_clean))
-        if not chapters:
-            return {"reply": f"❌ Subject '{msg}' not found. Available: {', '.join(list_options(f'class_{session['class']}'))}"}
-        session["subject"] = msg.strip()
-        session["state"] = "ASK_CHAPTER"
-        save_session(uid, session)
-        return {"reply": f"Which *Chapter* from {msg.title()}?\nAvailable: {', '.join(chapters)}"}
+        # 4. ROUTE TO ACTIVE SUB-AGENT (If user is inside a multi-step flow)
+        active_agent = session.get("active_agent")
 
-    elif state == "ASK_CHAPTER":
-        if not get_pdf_path(session["class"], session["subject"], msg):
-            s_clean = session["subject"].lower().strip().replace(" ", "_")
-            avail = list_options(os.path.join(f"class_{session['class']}", s_clean))
-            return {"reply": f"❌ Chapter '{msg}' not found. Available: {', '.join(avail)}"}
-        session["chapter"] = msg.strip().title()
-        session["state"] = "ASK_COUNT"
-        save_session(uid, session)
-        return {"reply": "How many questions do you want to practice?\nEnter a *number* (e.g., 5) or type *Unlimited* (type *Exit* anytime to stop)."}
+        if active_agent == "TUITION_AGENT":
+            reply, updated_session, updated_user = run_tuition_agent(user, session, msg)
+            save_user(uid, updated_user)
+            save_session(uid, updated_session)
+            return {"reply": reply}
 
-    elif state == "ASK_COUNT":
-        if msg.lower() == "unlimited":
-            session["limit"] = None
-        elif msg.isdigit() and int(msg) > 0:
-            session["limit"] = int(msg)
+        # 5. MAIN MENU DISPATCHER
+        if msg == "1":
+            news_digest = run_news_agent()
+            return {"reply": news_digest}
+
+        elif msg == "2":
+            # Ready to plug in question_agent, grader_agent, and analyst_agent in the next phase!
+            return {
+                "reply": (
+                    "🧠 *General Knowledge MCQ & Self-Analysis*\n\n"
+                    "This module is linked to our 3-Agent MCQ & Self-Analysis engine and will be activated next!\n\n"
+                    "_(Reply *Menu* to choose another option)_"
+                )
+            }
+
+        elif msg == "3":
+            session["active_agent"] = "TUITION_AGENT"
+            session["tuition_step"] = "START"
+            reply, updated_session, updated_user = run_tuition_agent(user, session, "START")
+            save_session(uid, updated_session)
+            return {"reply": reply}
+
+        elif msg == "4":
+            session["confirm_exit"] = True
+            save_session(uid, session)
+            return {
+                "reply": (
+                    "⚠️ *Confirm Unsubscribe*\n\n"
+                    "Are you sure you want to unsubscribe from *Knowledge Hunt* and remove your details?\n"
+                    "Reply *YES* to confirm or *NO* to return to the menu."
+                )
+            }
+
         else:
-            return {"reply": "Please enter a valid number (like 5) or type *Unlimited*."}
+            return {"reply": f"❌ Invalid option.\n\n{render_main_menu()}"}
 
-        pdf_path = get_pdf_path(session["class"], session["subject"], session["chapter"])
-        q_data = run_question_agent(pdf_path, session["asked_questions"])
-
-        session["state"] = "QUIZ_ACTIVE"
-        session["current_q"] = q_data
-        session["asked_questions"].append(q_data["question"])
-        save_session(uid, session)
-        return {"reply": format_q(1, q_data)}
-
-    elif state == "QUIZ_ACTIVE":
-        if msg.lower() == "exit":
-            if session["score"]["total"] == 0:
-                delete_session(uid)
-                return {"reply": "Quiz exited. Type *Hi* whenever you want to start again!"}
-            report = run_analyst_agent(session)
-            delete_session(uid)
-            return {"reply": f"🛑 *Quiz Ended!*\n\n{report}"}
-
-        grade = run_grader_agent(msg, session["current_q"])
-        session["score"]["total"] += 1
-        if grade["is_correct"]:
-            session["score"]["correct"] += 1
-
-        session["history"].append({
-            "topic": grade["topic"],
-            "result": "Correct" if grade["is_correct"] else "Wrong"
-        })
-
-        if session["limit"] and session["score"]["total"] >= session["limit"]:
-            report = run_analyst_agent(session)
-            delete_session(uid)
-            return {"reply": f"{grade['feedback']}\n\n---\n🎉 *Practice Complete!*\n\n{report}"}
-
-        next_num = session["score"]["total"] + 1
-        pdf_path = get_pdf_path(session["class"], session["subject"], session["chapter"])
-        next_q = run_question_agent(pdf_path, session["asked_questions"])
-
-        session["current_q"] = next_q
-        session["asked_questions"].append(next_q["question"])
-        save_session(uid, session)
-        return {"reply": f"{grade['feedback']}\n\n---\n{format_q(next_num, next_q)}"}
-
+    except Exception as e:
+        return {"reply": f"⚠️ Error: {str(e)}"}
 
 @app.post("/whatsapp")
 def whatsapp_webhook(From: str = Form(...), Body: str = Form(...)):
-    reply_text = orchestrator_agent(UserMessage(user_id=From, message=Body))["reply"]
+    reply_text = master_orchestrator(UserMessage(user_id=From, message=Body))["reply"]
     twiml = f"""<?xml version="1.0" encoding="UTF-8"?>
     <Response><Message>{reply_text}</Message></Response>"""
     return Response(content=twiml, media_type="application/xml")
