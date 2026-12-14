@@ -18,9 +18,15 @@
     .msg { max-width: 82%; padding: 10px 14px; border-radius: 10px; font-size: 14.5px; line-height: 1.45; white-space: pre-wrap; word-wrap: break-word; box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
     .bot { background: #ffffff; align-self: flex-start; border-top-left-radius: 0; color: #111b21; }
     .user { background: #d9fdd3; align-self: flex-end; border-top-right-radius: 0; color: #111b21; }
+    .options-list { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 8px; white-space: normal; }
+    .option-item { display: flex; align-items: flex-start; gap: 8px; padding: 7px 10px; border: 1px solid #d1d7db; border-radius: 8px; background: #f7f8fa; cursor: pointer; font-size: 14px; }
+    .option-item input { flex: 0 0 auto; width: 16px; height: 16px; margin-top: 2px; accent-color: #00a884; }
+    .submit-options { background: #00a884; color: white; border: none; padding: 7px 14px; border-radius: 8px; font-size: 13.5px; font-weight: 600; cursor: pointer; margin-bottom: 6px; }
+    .submit-options:disabled { background: #95d5c8; cursor: not-allowed; }
+    .question-note { font-size: 12.5px; color: #54656f; margin-top: 4px; }
     .typing { font-style: italic; color: #667781; font-size: 13px; align-self: flex-start; padding: 4px 10px; }
     .input-area { background: #f0f2f5; padding: 10px; display: flex; gap: 8px; border-top: 1px solid #ddd; }
-    input { flex: 1; padding: 11px 14px; border: none; border-radius: 20px; outline: none; font-size: 14.5px; }
+    .input-area input { flex: 1; padding: 11px 14px; border: none; border-radius: 20px; outline: none; font-size: 14.5px; }
     button.send-btn { background: #00a884; color: white; border: none; padding: 0 18px; border-radius: 20px; font-weight: 600; cursor: pointer; }
     button.send-btn:disabled { background: #95d5c8; cursor: not-allowed; }
   </style>
@@ -46,18 +52,117 @@
     const messagesDiv = document.getElementById("messages");
     const inputEl = document.getElementById("userInput");
     const sendBtn = document.getElementById("sendBtn");
+    let questionCounter = 0;
 
-    function formatBold(text) {
-      return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-                 .replace(/\*(.*?)\*/g, "<strong>$1</strong>");
+    function formatText(text) {
+      return text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/\*(.*?)\*/g, "<strong>$1</strong>")
+        .replace(/_(.*?)_/g, "<em>$1</em>");
     }
 
     function addBubble(text, sender) {
       const div = document.createElement("div");
       div.className = `msg ${sender}`;
-      div.innerHTML = formatBold(text);
+      div.innerHTML = formatText(text);
       messagesDiv.appendChild(div);
       messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+
+    function addQuestionBubble(block) {
+      const lines = block.split(/\r?\n/);
+      const optionRegex = /^([A-Z])\)\s+(.*)$/;
+      const promptLines = [];
+      const options = [];
+      const footerLines = [];
+
+      for (const line of lines) {
+        const trimmed = line.trim();
+        const match = trimmed.match(optionRegex);
+        if (match) {
+          options.push({ key: match[1], label: match[2] });
+        } else if (options.length === 0) {
+          promptLines.push(line);
+        } else if (trimmed) {
+          footerLines.push(trimmed);
+        }
+      }
+
+      if (options.length === 0) {
+        addBubble(block, "bot");
+        return;
+      }
+
+      const isMulti = /select all that apply|multiple choice|more than one/i.test(block);
+      const inputType = isMulti ? "checkbox" : "radio";
+      const groupName = `mcq_${++questionCounter}`;
+
+      const div = document.createElement("div");
+      div.className = "msg bot";
+
+      const promptEl = document.createElement("div");
+      promptEl.innerHTML = formatText(promptLines.join("\n").trim());
+      div.appendChild(promptEl);
+
+      const listEl = document.createElement("div");
+      listEl.className = "options-list";
+
+      options.forEach((opt) => {
+        const label = document.createElement("label");
+        label.className = "option-item";
+
+        const input = document.createElement("input");
+        input.type = inputType;
+        input.name = groupName;
+        input.value = opt.key;
+
+        const textSpan = document.createElement("span");
+        textSpan.innerHTML = formatText(`${opt.key}) ${opt.label}`);
+
+        label.appendChild(input);
+        label.appendChild(textSpan);
+        listEl.appendChild(label);
+      });
+
+      div.appendChild(listEl);
+
+      const submitBtn = document.createElement("button");
+      submitBtn.type = "button";
+      submitBtn.className = "submit-options";
+      submitBtn.textContent = "Submit Answer";
+      submitBtn.addEventListener("click", () => {
+        const selected = Array.from(listEl.querySelectorAll("input:checked")).map((el) => el.value);
+        if (selected.length === 0) return;
+
+        listEl.querySelectorAll("input").forEach((el) => { el.disabled = true; });
+        submitBtn.disabled = true;
+
+        const answer = selected.join(", ");
+        addBubble(answer, "user");
+        callBot(answer);
+      });
+      div.appendChild(submitBtn);
+
+      if (footerLines.length > 0) {
+        const noteEl = document.createElement("div");
+        noteEl.className = "question-note";
+        noteEl.innerHTML = formatText(footerLines.join("\n"));
+        div.appendChild(noteEl);
+      }
+
+      messagesDiv.appendChild(div);
+      messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+
+    function renderBotReply(reply) {
+      const parts = reply
+        .split(/\r?\n\s*---\s*\r?\n|\r?\n(?=Q\d+\b)/)
+        .map((part) => part.trim())
+        .filter(Boolean);
+
+      parts.forEach((part) => addQuestionBubble(part));
     }
 
     async function callBot(message) {
@@ -76,7 +181,7 @@
         });
         const data = await res.json();
         typing.remove();
-        addBubble(data.reply, "bot");
+        renderBotReply(data.reply);
       } catch (err) {
         typing.remove();
         addBubble("⚠️ Connection error. Please try again.", "bot");
@@ -104,3 +209,4 @@
   </script>
 </body>
 </html>
+
