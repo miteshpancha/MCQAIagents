@@ -1,105 +1,281 @@
+# Complete `index.html` Starter Template
+
+A self-contained HTML5 boilerplate with semantic landmarks, embedded responsive CSS, and minimal vanilla JavaScript—no external dependencies required.
+
+## Full Code (`index.html`)
+
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>School MCQ Practice Bot</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="A clean, responsive HTML5 starter page.">
+  <title>My Website</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: #e5ddd5; display: flex; justify-content: center; align-items: center; height: 100vh; }
-    .chat-container { width: 100%; max-width: 480px; height: 95vh; background: #efeae2; display: flex; flex-direction: column; border-radius: 12px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,0.15); }
-    .header { background: #075e54; color: white; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; }
-    .header h2 { font-size: 16px; font-weight: 600; }
-    .header span { font-size: 12px; opacity: 0.85; }
-    .reset-btn { background: rgba(255,255,255,0.2); border: none; color: white; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; }
-    .reset-btn:hover { background: rgba(255,255,255,0.3); }
-    .messages { flex: 1; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
-    .msg { max-width: 82%; padding: 10px 14px; border-radius: 10px; font-size: 14.5px; line-height: 1.45; white-space: pre-wrap; word-wrap: break-word; box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
-    .bot { background: #ffffff; align-self: flex-start; border-top-left-radius: 0; color: #111b21; }
-    .user { background: #d9fdd3; align-self: flex-end; border-top-right-radius: 0; color: #111b21; }
-    .typing { font-style: italic; color: #667781; font-size: 13px; align-self: flex-start; padding: 4px 10px; }
-    .input-area { background: #f0f2f5; padding: 10px; display: flex; gap: 8px; border-top: 1px solid #ddd; }
-    input { flex: 1; padding: 11px 14px; border: none; border-radius: 20px; outline: none; font-size: 14.5px; }
-    button.send-btn { background: #00a884; color: white; border: none; padding: 0 18px; border-radius: 20px; font-weight: 600; cursor: pointer; }
-    button.send-btn:disabled { background: #95d5c8; cursor: not-allowed; }
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --border: #e2e8f0;
+      --radius: 0.5rem;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.6;
+      color: var(--text);
+      background-color: var(--bg);
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    .container {
+      width: min(100% - 2rem, 68rem);
+      margin-inline: auto;
+    }
+
+    header {
+      background-color: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-block: 1rem;
+      gap: 1rem;
+    }
+
+    .brand {
+      font-weight: 700;
+      font-size: 1.125rem;
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .nav-links {
+      display: flex;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      gap: 1.25rem;
+    }
+
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .nav-links a:hover,
+    .nav-links a:focus-visible {
+      color: var(--accent);
+    }
+
+    main {
+      flex: 1;
+      padding-block: 3rem;
+    }
+
+    .hero {
+      padding-block: 2rem 3rem;
+    }
+
+    .hero h1 {
+      margin: 0 0 0.75rem;
+      font-size: clamp(1.875rem, 4vw, 2.75rem);
+      line-height: 1.2;
+    }
+
+    .hero p {
+      margin: 0 0 1.5rem;
+      max-width: 60ch;
+      color: var(--muted);
+    }
+
+    .button {
+      display: inline-block;
+      padding: 0.65rem 1.25rem;
+      background-color: var(--accent);
+      color: #ffffff;
+      border: none;
+      border-radius: var(--radius);
+      font: inherit;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .button:hover,
+    .button:focus-visible {
+      background-color: var(--accent-hover);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+      gap: 1.25rem;
+      margin-block: 2rem;
+    }
+
+    .card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+    }
+
+    .card h2 {
+      margin: 0 0 0.5rem;
+      font-size: 1.2rem;
+    }
+
+    .card p {
+      margin: 0;
+      color: var(--muted);
+    }
+
+    form {
+      display: grid;
+      gap: 1rem;
+      max-width: 34rem;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+    }
+
+    label {
+      display: grid;
+      gap: 0.35rem;
+      font-weight: 500;
+    }
+
+    input,
+    textarea {
+      width: 100%;
+      padding: 0.6rem 0.75rem;
+      font: inherit;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background-color: var(--bg);
+    }
+
+    .status {
+      margin: 0;
+      font-size: 0.95rem;
+      color: var(--accent);
+    }
+
+    footer {
+      background-color: var(--surface);
+      border-top: 1px solid var(--border);
+      padding-block: 1.25rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
   </style>
 </head>
 <body>
-  <div class="chat-container">
-    <div class="header">
-      <div>
-        <h2>📚 School MCQ Practice Bot</h2>
-        <span>4-Agent AI Tutor • Online</span>
-      </div>
-      <button class="reset-btn" onclick="restartChat()">Restart</button>
+  <header>
+    <div class="container">
+      <nav aria-label="Primary navigation">
+        <a class="brand" href="#top">My Website</a>
+        <ul class="nav-links">
+          <li><a href="#features">Features</a></li>
+          <li><a href="#contact">Contact</a></li>
+        </ul>
+      </nav>
     </div>
-    <div class="messages" id="messages"></div>
-    <form class="input-area" onsubmit="sendMessage(event)">
-      <input type="text" id="userInput" placeholder="Type your answer..." autocomplete="off" required />
-      <button type="submit" class="send-btn" id="sendBtn">Send</button>
-    </form>
-  </div>
+  </header>
+
+  <main id="top" class="container">
+    <section class="hero">
+      <h1>Welcome to My Website</h1>
+      <p>
+        This single-file starter template includes semantic HTML5 sections,
+        responsive CSS variables, and basic form handling.
+      </p>
+      <a class="button" href="#contact">Get in Touch</a>
+    </section>
+
+    <section id="features" aria-label="Features">
+      <div class="grid">
+        <article class="card">
+          <h2>Semantic Structure</h2>
+          <p>Uses header, nav, main, section, article, and footer landmarks.</p>
+        </article>
+        <article class="card">
+          <h2>Responsive Layout</h2>
+          <p>Adapts smoothly across mobile and desktop screens with CSS Grid.</p>
+        </article>
+        <article class="card">
+          <h2>Zero Dependencies</h2>
+          <p>Runs directly in any browser without external scripts or styles.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="contact" aria-labelledby="contact-heading">
+      <h2 id="contact-heading">Contact</h2>
+      <form id="contact-form">
+        <label>
+          Name
+          <input type="text" name="name" required>
+        </label>
+        <label>
+          Email
+          <input type="email" name="email" required>
+        </label>
+        <label>
+          Message
+          <textarea name="message" rows="4" required></textarea>
+        </label>
+        <button class="button" type="submit">Send Message</button>
+        <p id="form-status" class="status" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p>&copy; <span id="year">2026</span> My Website. All rights reserved.</p>
+    </div>
+  </footer>
 
   <script>
-    const userId = "web_" + Math.random().toString(36).substring(2, 10);
-    const messagesDiv = document.getElementById("messages");
-    const inputEl = document.getElementById("userInput");
-    const sendBtn = document.getElementById("sendBtn");
+    document.getElementById("year").textContent = new Date().getFullYear();
 
-    function formatBold(text) {
-      return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-                 .replace(/\*(.*?)\*/g, "<strong>$1</strong>");
-    }
+    const form = document.getElementById("contact-form");
+    const status = document.getElementById("form-status");
 
-    function addBubble(text, sender) {
-      const div = document.createElement("div");
-      div.className = `msg ${sender}`;
-      div.innerHTML = formatBold(text);
-      messagesDiv.appendChild(div);
-      messagesDiv.scrollTop = messagesDiv.scrollHeight;
-    }
-
-    async function callBot(message) {
-      sendBtn.disabled = true;
-      const typing = document.createElement("div");
-      typing.className = "typing";
-      typing.innerText = "Agent is thinking...";
-      messagesDiv.appendChild(typing);
-      messagesDiv.scrollTop = messagesDiv.scrollHeight;
-
-      try {
-        const res = await fetch("/chat", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ user_id: userId, message })
-        });
-        const data = await res.json();
-        typing.remove();
-        addBubble(data.reply, "bot");
-      } catch (err) {
-        typing.remove();
-        addBubble("⚠️ Connection error. Please try again.", "bot");
-      } finally {
-        sendBtn.disabled = false;
-        inputEl.focus();
-      }
-    }
-
-    function sendMessage(e) {
-      e.preventDefault();
-      const text = inputEl.value.trim();
-      if (!text) return;
-      addBubble(text, "user");
-      inputEl.value = "";
-      callBot(text);
-    }
-
-    function restartChat() {
-      messagesDiv.innerHTML = "";
-      callBot("hi");
-    }
-
-    window.onload = () => callBot("hi");
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const name = new FormData(form).get("name");
+      status.textContent = `Thanks, ${name}. Your message has been recorded locally.`;
+      form.reset();
+    });
   </script>
 </body>
 </html>
+```
+
+<!-- ## Quick Usage
+
+1. Copy the code block above into a new file named `index.html`.
+2. Open `index.html` directly in any web browser.
+3. Update the `:root` CSS variables, page text, and form submit handler as needed. -->

@@ -56,6 +56,20 @@ def generate_gk_question(topic: str, asked_questions: list) -> dict:
     return call_gemini_json(prompt)
 
 
+def build_ui_question(num: int, limit: Optional[int], q: dict) -> dict:
+    q_type = q.get("type", "Single Choice")
+    is_multi = "multiple" in q_type.lower() or len(q.get("correct_answers", [])) > 1
+    return {
+        "number": num,
+        "total": limit,
+        "type": "Multiple Choice (Select all that apply)" if is_multi else "Single Choice",
+        "is_multi": is_multi,
+        "question": q["question"],
+        "options": q["options"],
+        "topic": q.get("topic", ""),
+    }
+
+
 def format_q(num: int, q: dict) -> str:
     opts = "\n".join([f"*{k})* {v}" for k, v in q["options"].items()])
     return (
@@ -67,6 +81,7 @@ def format_q(num: int, q: dict) -> str:
 def run_mcq_orchestrator(session: dict, msg: str) -> tuple[str, dict]:
     """Sub-Orchestrator managing the MCQ & Self-Analysis lifecycle."""
     mcq = session.get("mcq_data")
+    session["ui_question"] = None
 
     if not mcq or msg == "START_MCQ":
         classes = list_options()
@@ -140,7 +155,7 @@ def run_mcq_orchestrator(session: dict, msg: str) -> tuple[str, dict]:
         if not get_pdf_path(mcq["class"], mcq["subject"], msg):
             s_clean = mcq["subject"].lower().strip().replace(" ", "_")
             avail = list_options(os.path.join(f"class_{mcq['class']}", s_clean))
-            return f"❌ Chapter '{msg}' not found. Available: {', '.join(avail)}", session
+            return f"❌ Chapter '{msg}' not found. Available: {avail}", session
         mcq["chapter"] = msg.strip().title()
         mcq["step"] = "ASK_COUNT"
         return (
@@ -166,6 +181,7 @@ def run_mcq_orchestrator(session: dict, msg: str) -> tuple[str, dict]:
         mcq["step"] = "QUIZ_ACTIVE"
         mcq["current_q"] = q_data
         mcq["asked_questions"].append(q_data["question"])
+        session["ui_question"] = build_ui_question(1, mcq["limit"], q_data)
         return format_q(1, q_data), session
 
     elif step == "QUIZ_ACTIVE":
@@ -173,6 +189,7 @@ def run_mcq_orchestrator(session: dict, msg: str) -> tuple[str, dict]:
             total = mcq["score"]["total"]
             session["active_agent"] = None
             session["mcq_data"] = None
+            session["ui_question"] = None
             if total == 0:
                 return "Quiz exited.\n\n_(Reply *Menu* to see all Knowledge Hunt options)_", session
             report = run_analyst_agent(mcq)
@@ -184,6 +201,8 @@ def run_mcq_orchestrator(session: dict, msg: str) -> tuple[str, dict]:
 
         grade = run_grader_agent(msg, mcq["current_q"])
         if not grade.get("valid", True):
+            asked_num = mcq["score"]["total"] + 1
+            session["ui_question"] = build_ui_question(asked_num, mcq["limit"], mcq["current_q"])
             return grade["feedback"], session
 
         mcq["score"]["total"] += 1
@@ -201,6 +220,7 @@ def run_mcq_orchestrator(session: dict, msg: str) -> tuple[str, dict]:
             report = run_analyst_agent(mcq)
             session["active_agent"] = None
             session["mcq_data"] = None
+            session["ui_question"] = None
             return (
                 f"{grade['feedback']}\n\n---\n"
                 f"🎉 *Practice Complete — Self-Analysis Report*\n\n{report}\n\n"
@@ -217,6 +237,7 @@ def run_mcq_orchestrator(session: dict, msg: str) -> tuple[str, dict]:
 
         mcq["current_q"] = next_q
         mcq["asked_questions"].append(next_q["question"])
+        session["ui_question"] = build_ui_question(next_num, mcq["limit"], next_q)
         return f"{grade['feedback']}\n\n---\n{format_q(next_num, next_q)}", session
 
     return "Reply *Menu* to return.", session
