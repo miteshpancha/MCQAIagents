@@ -5,6 +5,8 @@ from typing import Dict, Any, Optional
 from fastapi import FastAPI, Form
 from fastapi.responses import Response, HTMLResponse
 from pydantic import BaseModel
+from agents.mcq_orchestrator_agent import run_mcq_orchestrator
+
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 if BASE_DIR not in sys.path:
@@ -158,6 +160,11 @@ def master_orchestrator(payload: UserMessage):
             save_user(uid, updated_user)
             save_session(uid, updated_session)
             return {"reply": reply}
+        elif active_agent == "MCQ_AGENT":
+            reply, updated_session = run_mcq_orchestrator(session, msg)
+            save_session(uid, updated_session)
+            return {"reply": reply}
+
 
         # 5. MAIN MENU DISPATCHER
         if msg == "1":
@@ -165,14 +172,10 @@ def master_orchestrator(payload: UserMessage):
             return {"reply": news_digest}
 
         elif msg == "2":
-            # Ready to plug in question_agent, grader_agent, and analyst_agent in the next phase!
-            return {
-                "reply": (
-                    "🧠 *General Knowledge MCQ & Self-Analysis*\n\n"
-                    "This module is linked to our 3-Agent MCQ & Self-Analysis engine and will be activated next!\n\n"
-                    "_(Reply *Menu* to choose another option)_"
-                )
-            }
+            session["active_agent"] = "MCQ_AGENT"
+            reply, updated_session = run_mcq_orchestrator(session, "START_MCQ")
+            save_session(uid, updated_session)
+            return {"reply": reply}
 
         elif msg == "3":
             session["active_agent"] = "TUITION_AGENT"
@@ -204,3 +207,4 @@ def whatsapp_webhook(From: str = Form(...), Body: str = Form(...)):
     twiml = f"""<?xml version="1.0" encoding="UTF-8"?>
     <Response><Message>{reply_text}</Message></Response>"""
     return Response(content=twiml, media_type="application/xml")
+
