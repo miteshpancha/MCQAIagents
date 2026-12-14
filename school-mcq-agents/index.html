@@ -1,27 +1,21 @@
-# Complete `index.html` Starter Template
 
-A self-contained HTML5 boilerplate with semantic landmarks, embedded responsive CSS, and minimal vanilla JavaScript—no external dependencies required.
-
-## Full Code (`index.html`)
-
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="A clean, responsive HTML5 starter page.">
-  <title>My Website</title>
+  <title>Q&amp;A Flow Tester (WhatsApp Ready)</title>
   <style>
     :root {
-      --bg: #f8fafc;
+      --bg: #eef2f1;
       --surface: #ffffff;
-      --text: #0f172a;
-      --muted: #475569;
-      --accent: #2563eb;
-      --accent-hover: #1d4ed8;
-      --border: #e2e8f0;
-      --radius: 0.5rem;
+      --wa-header: #075e54;
+      --wa-accent: #128c7e;
+      --wa-bubble: #dcf8c6;
+      --text: #111827;
+      --muted: #4b5563;
+      --border: #d1d5db;
+      --radius: 0.65rem;
     }
 
     *,
@@ -33,249 +27,285 @@ A self-contained HTML5 boilerplate with semantic landmarks, embedded responsive 
     body {
       margin: 0;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      line-height: 1.6;
-      color: var(--text);
       background-color: var(--bg);
-      display: flex;
-      flex-direction: column;
-      min-height: 100vh;
+      color: var(--text);
+      line-height: 1.5;
+      padding: 1.25rem;
     }
 
-    .container {
-      width: min(100% - 2rem, 68rem);
+    .app {
+      width: min(100%, 44rem);
       margin-inline: auto;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
     }
 
     header {
-      background-color: var(--surface);
-      border-bottom: 1px solid var(--border);
+      background-color: var(--wa-header);
+      color: #ffffff;
+      padding: 1rem 1.25rem;
     }
 
-    nav {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding-block: 1rem;
-      gap: 1rem;
-    }
-
-    .brand {
-      font-weight: 700;
-      font-size: 1.125rem;
-      color: var(--text);
-      text-decoration: none;
-    }
-
-    .nav-links {
-      display: flex;
-      list-style: none;
+    header h1 {
       margin: 0;
-      padding: 0;
-      gap: 1.25rem;
+      font-size: 1.15rem;
     }
 
-    .nav-links a {
-      color: var(--muted);
-      text-decoration: none;
-      font-weight: 500;
-    }
-
-    .nav-links a:hover,
-    .nav-links a:focus-visible {
-      color: var(--accent);
+    header p {
+      margin: 0.25rem 0 0;
+      font-size: 0.875rem;
+      opacity: 0.9;
     }
 
     main {
-      flex: 1;
-      padding-block: 3rem;
+      padding: 1.25rem;
+      display: grid;
+      gap: 1.25rem;
     }
 
-    .hero {
-      padding-block: 2rem 3rem;
-    }
-
-    .hero h1 {
-      margin: 0 0 0.75rem;
-      font-size: clamp(1.875rem, 4vw, 2.75rem);
-      line-height: 1.2;
-    }
-
-    .hero p {
-      margin: 0 0 1.5rem;
-      max-width: 60ch;
-      color: var(--muted);
-    }
-
-    .button {
-      display: inline-block;
-      padding: 0.65rem 1.25rem;
-      background-color: var(--accent);
-      color: #ffffff;
-      border: none;
+    .question-block {
+      border: 1px solid var(--border);
       border-radius: var(--radius);
-      font: inherit;
-      font-weight: 600;
-      text-decoration: none;
+      padding: 1rem 1.1rem;
+      margin: 0;
+      background-color: #fafafa;
+    }
+
+    .question-title {
+      display: block;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+    }
+
+    .question-hint {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+    }
+
+    .options {
+      display: grid;
+      gap: 0.5rem;
+    }
+
+    .option-row {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.5rem 0.65rem;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.45rem;
       cursor: pointer;
     }
 
-    .button:hover,
-    .button:focus-visible {
-      background-color: var(--accent-hover);
+    .option-row:hover {
+      border-color: var(--wa-accent);
     }
 
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-      gap: 1.25rem;
-      margin-block: 2rem;
-    }
-
-    .card {
-      background-color: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 1.5rem;
-    }
-
-    .card h2 {
-      margin: 0 0 0.5rem;
-      font-size: 1.2rem;
-    }
-
-    .card p {
+    .option-row input[type="radio"],
+    .option-row input[type="checkbox"] {
+      width: 1rem;
+      height: 1rem;
+      accent-color: var(--wa-accent);
       margin: 0;
-      color: var(--muted);
+      flex-shrink: 0;
     }
 
-    form {
-      display: grid;
-      gap: 1rem;
-      max-width: 34rem;
-      background-color: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 1.5rem;
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
     }
 
-    label {
-      display: grid;
-      gap: 0.35rem;
-      font-weight: 500;
-    }
-
-    input,
-    textarea {
-      width: 100%;
-      padding: 0.6rem 0.75rem;
+    button {
+      padding: 0.6rem 1.05rem;
+      border: 1px solid transparent;
+      border-radius: 0.45rem;
       font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background-color: var(--wa-accent);
+      color: #ffffff;
+    }
+
+    .btn-secondary {
+      background-color: var(--surface);
       color: var(--text);
-      border: 1px solid var(--border);
+      border-color: var(--border);
+    }
+
+    .preview-box {
+      background-color: var(--wa-bubble);
+      border: 1px solid #b7e49c;
       border-radius: var(--radius);
-      background-color: var(--bg);
+      padding: 1rem;
+    }
+
+    .preview-label {
+      margin: 0 0 0.5rem;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--wa-header);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.9rem;
     }
 
     .status {
       margin: 0;
-      font-size: 0.95rem;
-      color: var(--accent);
-    }
-
-    footer {
-      background-color: var(--surface);
-      border-top: 1px solid var(--border);
-      padding-block: 1.25rem;
-      color: var(--muted);
-      font-size: 0.9rem;
+      font-size: 0.875rem;
+      color: var(--wa-header);
+      min-height: 1.25rem;
     }
   </style>
 </head>
 <body>
-  <header>
-    <div class="container">
-      <nav aria-label="Primary navigation">
-        <a class="brand" href="#top">My Website</a>
-        <ul class="nav-links">
-          <li><a href="#features">Features</a></li>
-          <li><a href="#contact">Contact</a></li>
-        </ul>
-      </nav>
-    </div>
-  </header>
+  <div class="app">
+    <header>
+      <h1>Q&amp;A Flow Tester</h1>
+      <p>Test radio and checkbox answers locally before moving the flow to WhatsApp.</p>
+    </header>
 
-  <main id="top" class="container">
-    <section class="hero">
-      <h1>Welcome to My Website</h1>
-      <p>
-        This single-file starter template includes semantic HTML5 sections,
-        responsive CSS variables, and basic form handling.
-      </p>
-      <a class="button" href="#contact">Get in Touch</a>
-    </section>
+    <main>
+      <form id="qa-form" novalidate></form>
 
-    <section id="features" aria-label="Features">
-      <div class="grid">
-        <article class="card">
-          <h2>Semantic Structure</h2>
-          <p>Uses header, nav, main, section, article, and footer landmarks.</p>
-        </article>
-        <article class="card">
-          <h2>Responsive Layout</h2>
-          <p>Adapts smoothly across mobile and desktop screens with CSS Grid.</p>
-        </article>
-        <article class="card">
-          <h2>Zero Dependencies</h2>
-          <p>Runs directly in any browser without external scripts or styles.</p>
-        </article>
+      <div class="actions">
+        <button type="button" class="btn-primary" id="show-btn">Generate Summary</button>
+        <button type="button" class="btn-secondary" id="copy-btn">Copy for WhatsApp</button>
+        <button type="button" class="btn-secondary" id="reset-btn">Reset</button>
       </div>
-    </section>
 
-    <section id="contact" aria-labelledby="contact-heading">
-      <h2 id="contact-heading">Contact</h2>
-      <form id="contact-form">
-        <label>
-          Name
-          <input type="text" name="name" required>
-        </label>
-        <label>
-          Email
-          <input type="email" name="email" required>
-        </label>
-        <label>
-          Message
-          <textarea name="message" rows="4" required></textarea>
-        </label>
-        <button class="button" type="submit">Send Message</button>
-        <p id="form-status" class="status" role="status" aria-live="polite"></p>
-      </form>
-    </section>
-  </main>
+      <section class="preview-box" aria-live="polite">
+        <p class="preview-label">Formatted Output (1 Question Per Line)</p>
+        <pre id="output">Select answers above, then click "Generate Summary".</pre>
+      </section>
 
-  <footer>
-    <div class="container">
-      <p>&copy; <span id="year">2026</span> My Website. All rights reserved.</p>
-    </div>
-  </footer>
+      <p id="status" class="status" role="status"></p>
+    </main>
+  </div>
 
   <script>
-    document.getElementById("year").textContent = new Date().getFullYear();
+    const questions = [
+      {
+        id: "q1",
+        text: "1. What do you need help with today?",
+        type: "radio",
+        options: ["Product Inquiry", "Order Status", "Support Ticket"]
+      },
+      {
+        id: "q2",
+        text: "2. Which updates do you want on WhatsApp?",
+        type: "checkbox",
+        options: ["Order Alerts", "Price Drops", "Weekly Tips"]
+      },
+      {
+        id: "q3",
+        text: "3. Preferred reply time?",
+        type: "radio",
+        options: ["Morning (9 AM - 12 PM)", "Afternoon (12 PM - 5 PM)", "Evening (5 PM - 8 PM)"]
+      }
+    ];
 
-    const form = document.getElementById("contact-form");
-    const status = document.getElementById("form-status");
+    const form = document.getElementById("qa-form");
+    const output = document.getElementById("output");
+    const status = document.getElementById("status");
 
-    form.addEventListener("submit", (event) => {
-      event.preventDefault();
-      const name = new FormData(form).get("name");
-      status.textContent = `Thanks, ${name}. Your message has been recorded locally.`;
-      form.reset();
+    function renderQuestions() {
+      form.innerHTML = "";
+
+      questions.forEach((q) => {
+        const fieldset = document.createElement("fieldset");
+        fieldset.className = "question-block";
+
+        const legend = document.createElement("legend");
+        legend.className = "question-title";
+        legend.textContent = q.text;
+        fieldset.appendChild(legend);
+
+        const hint = document.createElement("span");
+        hint.className = "question-hint";
+        hint.textContent = q.type === "radio" ? "Choose one option" : "Choose one or more options";
+        fieldset.appendChild(hint);
+
+        const optionsWrap = document.createElement("div");
+        optionsWrap.className = "options";
+
+        q.options.forEach((optionText, idx) => {
+          const label = document.createElement("label");
+          label.className = "option-row";
+
+          const input = document.createElement("input");
+          input.type = q.type;
+          input.name = q.id;
+          input.value = optionText;
+          input.id = `${q.id}_${idx}`;
+
+          const textSpan = document.createElement("span");
+          textSpan.textContent = optionText;
+
+          label.appendChild(input);
+          label.appendChild(textSpan);
+          optionsWrap.appendChild(label);
+        });
+
+        fieldset.appendChild(optionsWrap);
+        form.appendChild(fieldset);
+      });
+    }
+
+    function buildWhatsAppText() {
+      const lines = questions.map((q) => {
+        const selected = Array.from(
+          form.querySelectorAll(`input[name="${q.id}"]:checked`)
+        ).map((el) => el.value);
+
+        const answer = selected.length > 0 ? selected.join(", ") : "Not answered";
+        return `${q.text}\nAnswer: ${answer}`;
+      });
+
+      return lines.join("\n\n");
+    }
+
+    document.getElementById("show-btn").addEventListener("click", () => {
+      output.textContent = buildWhatsAppText();
+      status.textContent = "Summary updated.";
     });
+
+    document.getElementById("copy-btn").addEventListener("click", async () => {
+      const text = buildWhatsAppText();
+      output.textContent = text;
+
+      try {
+        await navigator.clipboard.writeText(text);
+        status.textContent = "Copied formatted Q&A text for WhatsApp.";
+      } catch {
+        status.textContent = "Summary ready above. Select and copy it manually.";
+      }
+    });
+
+    document.getElementById("reset-btn").addEventListener("click", () => {
+      form.reset();
+      output.textContent = 'Select answers above, then click "Generate Summary".';
+      status.textContent = "Selections cleared.";
+    });
+
+    renderQuestions();
   </script>
 </body>
 </html>
-```
 
-<!-- ## Quick Usage
 
-1. Copy the code block above into a new file named `index.html`.
-2. Open `index.html` directly in any web browser.
-3. Update the `:root` CSS variables, page text, and form submit handler as needed. -->
